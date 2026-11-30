@@ -1,3 +1,6 @@
+using Infrastructure;
+using Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Api.Endpoints;
 using Core.Abstractions;
 using Core.Storage;
@@ -13,19 +16,26 @@ builder.Services.AddProblemDetails();
 builder.Services.AddScoped<IValidator<SaveBookRequest>, SaveBookRequestValidator>();
 builder.Services.AddExceptionHandler<Api.Errors.DomainExceptionHandler>();
 
-// 2. Реєстрація сховища в DI (Singleton).
-// Створимо окрему папку для API, щоб не змішувати з даними Cli
-var dataDir = Path.Combine(AppContext.BaseDirectory, "data");
-Directory.CreateDirectory(dataDir); // Створюємо папку, якщо її немає
-var dataPath = Path.Combine(dataDir, "api_books.json");
+// Налаштування бази даних SQLite
+var rawConnectionString = builder.Configuration.GetConnectionString("AppDb") ?? "Data Source=data/app.db";
+var csb = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(rawConnectionString);
+
+if (!Path.IsPathRooted(csb.DataSource))
+{
+    var fullPath = Path.Combine(builder.Environment.ContentRootPath, csb.DataSource);
+    Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+    csb.DataSource = fullPath;
+}
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(csb.ConnectionString));
+
 if (builder.Environment.IsEnvironment("Testing"))
 {
-    // Для інтеграційних тестів використовуємо пам'ять, щоб не залежати від файлів
     builder.Services.AddSingleton<IBookStore, InMemoryBookStore>();
 }
 else
 {
-    builder.Services.AddSingleton<IBookStore>(sp => new FileBookStore(dataPath));
+    builder.Services.AddScoped<IBookStore, EfBookStore>();
 }
 
 var app = builder.Build();

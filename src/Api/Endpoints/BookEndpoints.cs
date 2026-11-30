@@ -14,10 +14,11 @@ public static class BookEndpoints
         var group = app.MapGroup("/api/books").WithTags("Books");
 
         // GET: Отримати всі книги (з пагінацією та пошуком)
-        group.MapGet("/", (int? page, int? pageSize, string? search, IBookStore store) =>
+        group.MapGet("/", (string? page, string? pageSize, string? search, IBookStore store) =>
         {
-            var pageVal = page ?? 1;
-            var pageSizeVal = pageSize ?? 20;
+            // Безпечно перетворюємо рядки в числа
+            int.TryParse(page, out var pageVal);
+            int.TryParse(pageSize, out var pageSizeVal);
 
             if (pageVal < 1) pageVal = 1;
             if (pageSizeVal < 1) pageSizeVal = 20;

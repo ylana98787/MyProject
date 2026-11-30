@@ -336,3 +336,18 @@ Scalar UI: http://localhost:5080/scalar/v1
 ### Валідація та помилки
 Якщо надіслати некоректні дані, сервер повертає 400 Bad Request.
 Якщо книги з таким ID не існує — 404 Not Found.
+
+## Лабораторна робота 11: EF Core + SQLite
+
+### Міграції та база даних
+
+```bash
+# Створити міграцію
+dotnet ef migrations add InitialName --project src/Infrastructure --startup-project src/Api
+
+# Застосувати міграцію (створити таблиці)
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+
+# Видалити базу даних і відтворити заново
+rm -f src/Api/data/app.db
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
