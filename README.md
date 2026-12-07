@@ -351,3 +351,26 @@ dotnet ef database update --project src/Infrastructure --startup-project src/Api
 # Видалити базу даних і відтворити заново
 rm -f src/Api/data/app.db
 dotnet ef database update --project src/Infrastructure --startup-project src/Api
+
+## Лабораторна робота 12: Blazor Web Client
+
+### Запуск проєкту (потрібно 2 термінали)
+
+**Термінал 1 (API):**
+```bash
+dotnet run --project src/Api --urls http://localhost:5080 --environment Development
+Термінал 2 (Web):
+
+bash
+dotnet run --project src/Web --urls http://localhost:5090
+API: http://localhost:5080 (Документація Scalar: /scalar/v1)
+
+Web UI: http://localhost:5090/books
+
+Конфігурація та CORS
+Базова адреса API задається у файлі src/Web/appsettings.json:
+
+json
+"Api": { "BaseUrl": "http://localhost:5080" }
+
+У файлі src/Api/Program.cs налаштовано CORS (Cross-Origin Resource Sharing) для доступу з клієнта (порт 5090). Це потрібно для безпеки браузера, хоча в обраному режимі Blazor Server (InteractiveServer) запити виконуються на сервері, і CORS для них не застосовується. Ми використали режим Blazor Server, у якому код C# виконується на сервері, а браузер отримує оновлення через SignalR.

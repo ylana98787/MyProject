@@ -1,0 +1,91 @@
+@page "/books/new"
+@page "/books/{Id}"
+@rendermode InteractiveServer
+@inject Web.Services.BooksApiClient Api
+@inject NavigationManager Nav
+
+<h1>@(string.IsNullOrEmpty(Id) ? "Нова книга" : "Редагувати книгу")</h1>
+
+@if (generalError is not null)
+{
+    <div class="alert alert-danger">@generalError</div>
+}
+
+<EditForm Model="model" OnValidSubmit="Save" class="mt-3">
+    <DataAnnotationsValidator />
+    
+    <div class="mb-3">
+        <label class="form-label">ISBN</label>
+        <InputText @bind-Value="model.Isbn" class="form-control" />
+        <ValidationMessage For="@(() => model.Isbn)" />
+        @if (serverErrors?.ContainsKey("Isbn") == true)
+        {
+            <div class="text-danger">@string.Join(", ", serverErrors["Isbn"])</div>
+        }
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Назва</label>
+        <InputText @bind-Value="model.Title" class="form-control" />
+        <ValidationMessage For="@(() => model.Title)" />
+        @if (serverErrors?.ContainsKey("Title") == true)
+        {
+            <div class="text-danger">@string.Join(", ", serverErrors["Title"])</div>
+        }
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Рік</label>
+        <InputNumber @bind-Value="model.Year" class="form-control" />
+        <ValidationMessage For="@(() => model.Year)" />
+        @if (serverErrors?.ContainsKey("Year") == true)
+        {
+            <div class="text-danger">@string.Join(", ", serverErrors["Year"])</div>
+        }
+    </div>
+
+    <button type="submit" class="btn btn-success">Зберегти</button>
+    <a href="/books" class="btn btn-secondary">Скасувати</a>
+</EditForm>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private Web.Contracts.BookModel model = new();
+    private string? generalError;
+    private Dictionary<string, string[]>? serverErrors;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.IsNullOrEmpty(Id) && Id != "new")
+        {
+            var existing = await Api.GetByIdAsync(Id);
+            if (existing is null)
+            {
+                generalError = "Книгу не знайдено (404). Можливо, її вже видалили.";
+                return;
+            }
+            model = existing;
+        }
+    }
+
+    private async Task Save()
+    {
+        generalError = null;
+        serverErrors = null;
+
+        var result = string.IsNullOrEmpty(Id) || Id == "new"
+            ? await Api.CreateAsync(model)
+            : await Api.UpdateAsync(model);
+
+        if (result.Ok)
+        {
+            Nav.NavigateTo("/books");
+        }
+        else
+        {
+            generalError = result.Message;
+            serverErrors = result.Errors;
+        }
+    }
+}

@@ -1,0 +1,65 @@
+@page "/books"
+@rendermode InteractiveServer
+@inject Web.Services.BooksApiClient Api
+
+<h1>Список книг</h1>
+
+<a class="btn btn-primary mb-3" href="/books/new">Додати книгу</a>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (items is null)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (items.Count == 0)
+{
+    <p>Записів ще немає.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ISBN</th>
+                <th>Назва</th>
+                <th>Рік</th>
+                <th>Статус</th>
+                <th>Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                <tr>
+                    <td>@item.Isbn</td>
+                    <td>@item.Title</td>
+                    <td>@item.Year</td>
+                    <td>@(item.Id.Length > 0 ? "В наявності" : "")</td>
+                    <td>
+                        <a class="btn btn-sm btn-warning" href="/books/@item.Id">Редагувати</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Web.Contracts.BookModel>? items;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            items = await Api.ListAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"API недоступний. Перевірте, чи запущено src/Api. ({ex.Message})";
+        }
+    }
+}

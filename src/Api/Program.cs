@@ -37,8 +37,19 @@ else
 {
     builder.Services.AddScoped<IBookStore, EfBookStore>();
 }
-
+// Додаємо CORS для доступу з Blazor Web
+var webOrigin = builder.Configuration["Cors:WebOrigin"] ?? "http://localhost:5090";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("web", policy =>
+    {
+        policy.WithOrigins(webOrigin)
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 var app = builder.Build();
+app.UseCors("web");
 
 // 3. Обробка помилок (щоб клієнт не бачив Stack Trace)
 app.UseExceptionHandler();
