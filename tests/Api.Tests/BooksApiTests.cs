@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
+using Contracts;
 using Api.Contracts;
 using Microsoft.AspNetCore.Hosting;
 

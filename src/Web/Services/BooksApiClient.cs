@@ -1,33 +1,55 @@
 using System.Net;
 using System.Net.Http.Json;
-using Web.Contracts;
+using Contracts;
 
 namespace Web.Services;
 
 public sealed class BooksApiClient(HttpClient http)
 {
-    public async Task<List<BookModel>> ListAsync(CancellationToken ct = default)
+   public async Task<List<BookDto>> ListAsync(string? search = null, CancellationToken ct = default)
 {
-    // Оскільки API повертає пагінацію { items, total }, ми читаємо її, а потім беремо лише список items
-    var result = await http.GetFromJsonAsync<PagedResult<BookModel>>("api/books", ct);
+    var url = "api/books";
+    if (!string.IsNullOrWhiteSpace(search))
+    {
+        url += $"?search={Uri.EscapeDataString(search)}";
+    }
+    
+    var result = await http.GetFromJsonAsync<PagedResult<BookDto>>(url, ct);
     return result?.Items ?? [];
 }
 
-    public async Task<BookModel?> GetByIdAsync(string id, CancellationToken ct = default)
+    public async Task<BookDto?> GetByIdAsync(string id, CancellationToken ct = default)
     {
         var response = await http.GetAsync($"api/books/{id}", ct);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<BookModel>(ct);
+        return await response.Content.ReadFromJsonAsync<BookDto>(ct);
     }
 
-    public Task<ApiResult> CreateAsync(BookModel m, CancellationToken ct = default) =>
+    public Task<ApiResult> CreateAsync(BookDto m, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Post, "api/books", m, ct);
 
-    public Task<ApiResult> UpdateAsync(BookModel m, CancellationToken ct = default) =>
+    public Task<ApiResult> UpdateAsync(BookDto m, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Put, $"api/books/{m.Id}", m, ct);
 
-    private async Task<ApiResult> SendAsync(HttpMethod method, string url, BookModel model, CancellationToken ct)
+    public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await http.DeleteAsync($"api/books/{id}", ct);
+            if (response.IsSuccessStatusCode) return new ApiResult(true);
+            
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return new ApiResult(false, "Запис не знайдено.");
+                
+            return new ApiResult(false, $"Помилка видалення: {(int)response.StatusCode}");
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult(false, "API недоступний.");
+        }
+    }
+    private async Task<ApiResult> SendAsync(HttpMethod method, string url, BookDto model, CancellationToken ct)
     {
         try
         {

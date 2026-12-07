@@ -1,10 +1,15 @@
 @page "/books"
 @rendermode InteractiveServer
 @inject Web.Services.BooksApiClient Api
+@inject IJSRuntime JSRuntime
 
 <h1>Список книг</h1>
 
 <a class="btn btn-primary mb-3" href="/books/new">Додати книгу</a>
+<div class="input-group mb-3" style="max-width: 400px;">
+    <input type="text" class="form-control" placeholder="Пошук за назвою або ISBN..." @bind="searchTerm" @bind:event="oninput" @onkeyup="Search" />
+    <button class="btn btn-outline-secondary" @onclick="Search">Знайти</button>
+</div>
 
 @if (error is not null)
 {
@@ -40,6 +45,7 @@ else
                     <td>@(item.Id.Length > 0 ? "В наявності" : "")</td>
                     <td>
                         <a class="btn btn-sm btn-warning" href="/books/@item.Id">Редагувати</a>
+                        <button class="btn btn-sm btn-danger ms-1" @onclick="() => Delete(item)">Видалити</button>
                     </td>
                 </tr>
             }
@@ -48,18 +54,63 @@ else
 }
 
 @code {
-    private List<Web.Contracts.BookModel>? items;
+    private List<Contracts.BookDto>? items;
     private string? error;
+    private string? searchTerm;
+    private CancellationTokenSource? _cts;
 
     protected override async Task OnInitializedAsync()
     {
+        _cts = new CancellationTokenSource();
+        await LoadDataAsync(_cts.Token);
+    }
+
+    private async Task Search()
+    {
+        _cts?.Cancel(); // Скасовуємо попередній запит, якщо він ще виконується
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        
+        await LoadDataAsync(_cts.Token);
+    }
+
+    private async Task LoadDataAsync(CancellationToken ct)
+    {
         try
         {
-            items = await Api.ListAsync();
+            error = null;
+            items = await Api.ListAsync(searchTerm, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит було скасовано — ігноруємо
         }
         catch (Exception ex)
         {
-            error = $"API недоступний. Перевірте, чи запущено src/Api. ({ex.Message})";
+            error = $"Помилка: {ex.Message}";
         }
+    }
+    private async Task Delete(Contracts.BookDto item)
+    {
+        // Використовуємо простий браузерний Confirm для підтвердження
+        var confirm = await JSRuntime.InvokeAsync<bool>("confirm", $"Ви впевнені, що хочете видалити книгу '{item.Title}'?");
+
+        if (!confirm) return;
+
+        var result = await Api.DeleteAsync(item.Id);
+        if (result.Ok)
+        {
+            // Оновлюємо список без перезавантаження сторінки
+            items = await Api.ListAsync(searchTerm);
+        }
+        else
+        {
+            error = result.Message;
+        }
+    }
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
     }
 }

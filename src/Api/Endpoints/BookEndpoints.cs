@@ -4,6 +4,7 @@ using Core.Abstractions;
 using Core.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Api.Filters;
+using Contracts;
 
 namespace Api.Endpoints;
 
@@ -37,7 +38,7 @@ public static class BookEndpoints
             var items = query
                 .Skip((pageVal - 1) * pageSizeVal)
                 .Take(pageSizeVal)
-                .Select(b => new BookDto(b.Id, b.Isbn, b.Title, b.Year, b.IsIssued))
+                .Select(b => new BookDto { Id = b.Id, Isbn = b.Isbn, Title = b.Title, Year = b.Year, IsIssued = b.IsIssued })
                 .ToList();
 
             return TypedResults.Ok(new PagedResult<BookDto>(items, total));
@@ -48,7 +49,7 @@ public static class BookEndpoints
         {
             var book = store.GetById(id);
             return book is not null 
-                ? TypedResults.Ok(new BookDto(book.Id, book.Isbn, book.Title, book.Year, book.IsIssued))
+                ? TypedResults.Ok(new BookDto { Id = book.Id, Isbn = book.Isbn, Title = book.Title, Year = book.Year, IsIssued = book.IsIssued })
                 : TypedResults.NotFound();
         });
 
@@ -64,7 +65,7 @@ public static class BookEndpoints
             var book = BookCopy.Create(id, request.Isbn, request.Title, request.Year);
             store.Add(book);
             
-            var dto = new BookDto(book.Id, book.Isbn, book.Title, book.Year, book.IsIssued);
+            var dto = new BookDto { Id = book.Id, Isbn = book.Isbn, Title = book.Title, Year = book.Year, IsIssued = book.IsIssued };
             return TypedResults.Created($"/api/books/{book.Id}", dto);
         })
         .AddEndpointFilter<ValidationFilter<SaveBookRequest>>();
@@ -78,7 +79,7 @@ public static class BookEndpoints
             var updated = BookCopy.Create(id, request.Isbn, request.Title, request.Year);
             store.Update(updated);
 
-            return TypedResults.Ok(new BookDto(updated.Id, updated.Isbn, updated.Title, updated.Year, updated.IsIssued));
+            return TypedResults.Ok(new BookDto { Id = updated.Id, Isbn = updated.Isbn, Title = updated.Title, Year = updated.Year, IsIssued = updated.IsIssued });
         })
         .AddEndpointFilter<ValidationFilter<SaveBookRequest>>();
 

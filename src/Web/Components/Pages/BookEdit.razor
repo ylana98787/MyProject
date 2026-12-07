@@ -51,7 +51,7 @@
 @code {
     [Parameter] public string? Id { get; set; }
 
-    private Web.Contracts.BookModel model = new();
+    private Contracts.BookDto model = new();
     private string? generalError;
     private Dictionary<string, string[]>? serverErrors;
 

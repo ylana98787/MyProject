@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Web.Contracts;
+namespace Contracts;
 
-public sealed class BookModel
+public sealed class BookDto
 {
     public string Id { get; set; } = "";
 
@@ -16,10 +16,6 @@ public sealed class BookModel
 
     [Range(1450, 2100, ErrorMessage = "Рік має бути в межах 1450-2100")]
     public int Year { get; set; } = 2024;
+
+    public bool IsIssued { get; set; } = false;
 }
-
-// Для обробки відповіді від API (400 Bad Request)
-public sealed record ValidationProblemResponse(string? Title, Dictionary<string, string[]>? Errors);
-
-// Для передачі результату від клієнта в компонент
-public sealed record ApiResult(bool Ok, string? Message = null, Dictionary<string, string[]>? Errors = null);
